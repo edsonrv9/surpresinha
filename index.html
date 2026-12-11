@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Surpresinha Chave dos Milhões</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#d9621e">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="claude:search" content="Gerador de surpresinhas para loterias que monta desdobramentos no estilo do manual A Chave dos Milhões: dezenas fixas, diagonais, círculos e cruzes repartidas em vários cartões. A pessoa escolhe o jogo e a chave, gera os cartões em formato de volante, copia as apostas e confere com o resultado do sorteio, com faixas de prêmio, garantia condicional da chave e cobertura de combinações únicas. Parece um volante de lotérica.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: direto, de lotérica, sem promessa.
+   IDEA: o volante e o manual de chaves dos anos 90.
+   PICTURE: os próprios cartões gerados, com as marcações do livro.
+   COLOUR and TYPE: laranja da capa do manual, tinta escura, Oswald condensada + Inter.
+   LAYOUT: controles no topo, matriz grande, cartões em grade, conferência embaixo. */
+:root{color-scheme:light dark;--bg:light-dark(#fbf6ee,#17120d);--card:light-dark(#fff,#221b14);--ink:light-dark(#1d1712,#f3ebe0);--mut:light-dark(#6d6155,#b5a898);--or:light-dark(#d9621e,#f08a45);--orp:light-dark(#fde6d2,#3a2414);--ln:light-dark(#e6d8c6,#3a2f24);--ok:light-dark(#1f7a4d,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px);max-width:1240px;margin:auto}
+h1,h2,.big{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
+button,select,input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--card);color:var(--ink);padding:0 14px}
+button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.pri{background:var(--or);border-color:var(--or);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:grid;gap:18px}
+h1{font-size:clamp(32px,6vw,50px)}h1 span{display:block;font-size:.42em;color:var(--or);font-weight:500;margin-top:8px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.ctl label{display:grid;gap:4px;font-size:14px;color:var(--mut);flex:1 1 220px}
+.ctl select{width:100%}
+.sum{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px;color:var(--mut)}.sum b{color:var(--ink);white-space:nowrap}
+.leg{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--mut)}
+.leg i{display:inline-grid;place-items:center;width:28px;height:22px;vertical-align:middle;margin-right:6px}
+.note{font-size:14px;color:var(--mut);background:var(--orp);border-radius:12px;padding:12px 14px;max-width:820px}
+</style>
+<section class="band top">
+  <h1>Surpresinha Chave dos Milhões<span>As chaves do manual de Taufic Darhal aplicadas às loterias Caixa de hoje</span></h1>
+  <div class="ctl">
+    <label>Jogo<select id="jogo"></select></label>
+    <label>Chave do livro<select id="chave"></select></label>
+    <p id="dica" style="flex-basis:100%;margin:0;font-size:14px;color:var(--mut)"></p>
+    <label id="lbFix" style="flex-basis:100%">Minhas fixas (opcional)<input id="fixas" inputmode="numeric" autocomplete="off" placeholder="Ex.: 13 30"></label>
+    <p id="fixMsg" style="flex-basis:100%;margin:0;font-size:14px;color:var(--mut)"></p>
+    <button class="pri" id="gerar">Gerar surpresinha</button>
+  </div>
+  <div class="sum" id="sum"></div>
+  <div class="leg" id="leg"></div>
+</section>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.vol{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:12px;box-shadow:0 1px 0 var(--ln)}
+.jg{margin:0 0 4px;font:700 15px/1.2 Inter,system-ui,sans-serif;color:var(--jc,var(--ink))}
+.vol h3{margin:0 0 8px;font:600 14px/1.2 Oswald,sans-serif;letter-spacing:.02em;display:flex;justify-content:space-between;gap:8px}
+.vol h3 small{font:400 13px Inter,sans-serif;color:var(--mut)}
+.mat{border:2px solid var(--or)}
+.g{display:grid;grid-template-columns:repeat(var(--cols,10),minmax(0,1fr));gap:3px}
+.ext{margin-top:6px;font-size:14px;color:var(--mut)}.ext b{color:var(--ink)}
+.c{position:relative;aspect-ratio:1.35;display:grid;place-items:center;font-size:12px;border:1px solid var(--ln);border-radius:4px;color:var(--mut);font-variant-numeric:tabular-nums}
+.c.f{background:var(--ink);color:var(--card);font-weight:600}
+.c.d,.c.o,.c.x{color:var(--ink);font-weight:600;border-color:var(--or)}
+.c.d::after{content:"";position:absolute;left:12%;right:12%;top:50%;height:2px;background:var(--or);transform:rotate(-35deg)}
+.c.o::after{content:"";position:absolute;inset:8% 22%;border:2px solid var(--or);border-radius:50%}
+.c.x::after{content:"+";position:absolute;right:1px;top:-4px;font-size:14px;color:var(--or);font-weight:700}
+.c.hit{outline:2px solid var(--ok);outline-offset:-2px}
+.c.hit2{outline:2px dashed light-dark(#1f5fa8,#8fbcff);outline-offset:-2px}.c.hit.hit2{outline:3px double var(--ok)}
+.dz{margin-top:8px;font:600 15px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.03em;word-break:break-word}
+.dz .h{color:var(--ok);text-decoration:underline}
+.side{display:grid;gap:14px}
+.side p{margin:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:14px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.lt{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;font-size:15px}
+.lt span:nth-child(3n){font-weight:700;text-align:center;min-width:3.5em}
+</style>
+<section class="band">
+  <div class="wrap">
+    <div id="matriz"></div>
+    <div class="side" id="expl"></div>
+  </div>
+  <h2 style="font-size:28px;margin-top:30px" id="titCards">Cartões para apostar</h2>
+  <div class="cards" id="cards"></div>
+  <div class="acts">
+    <button id="copiar">Copiar apostas</button>
+    <span id="msg" style="align-self:center;color:var(--ok)"></span>
+    <textarea id="copiaManual" hidden readonly rows="8" style="flex-basis:100%;width:100%;font:15px/1.4 ui-monospace,monospace;border:1px solid var(--ln);border-radius:10px;padding:10px;background:var(--card);color:var(--ink)"></textarea>
+  </div>
+</section>
+
+<style>
+.conf{display:grid;gap:12px;border-top:1px solid var(--ln)}
+.conf .ctl input{width:100%}
+.fx{display:grid;grid-template-columns:auto auto;gap:4px 18px;justify-content:start;margin:10px 0}.fx span:nth-child(2n){font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.gt{width:100%;border-collapse:collapse;font-size:14px}.gt td{padding:6px 0;border-top:1px solid var(--ln);vertical-align:top}.gt td:last-child{text-align:right;font-weight:700;padding-left:12px;min-width:6.5em}
+#res{font-size:15px}
+.hist{display:flex;flex-wrap:wrap;gap:8px}
+.hist button{font-weight:400;font-size:14px}
+</style>
+<section class="band conf" id="confSec">
+  <h2 style="font-size:28px">Conferir com o resultado</h2>
+  <div class="ctl">
+    <label>Números sorteados<input id="sorteio" inputmode="numeric" placeholder="Separados por espaço"></label>
+    <label id="lb2" hidden>2º sorteio<input id="sorteio2" inputmode="numeric" placeholder="Separados por espaço"></label>
+    <label id="lbT" hidden>Trevos sorteados<input id="trevos" inputmode="numeric" placeholder="Ex: 2 5"></label>
+    <label id="lbM" hidden>Mês da Sorte sorteado<select id="mes"><option value="">Não informado</option></select></label>
+    <button id="conferir">Conferir</button>
+  </div>
+  <div id="res"></div>
+  <h2 style="font-size:20px;margin-top:10px">Últimas surpresinhas</h2>
+  <div class="hist" id="hist"></div>
+  <p class="note">Aviso honesto: o livro diz que o método "aumenta muito a chance", mas cada cartão continua com a mesma probabilidade de qualquer outro. O desdobramento só organiza as dezenas para garantir prêmio <b>se</b> as sorteadas caírem do jeito certo dentro do grupo. A economia que o manual anuncia vem de jogar menos combinações, não de acertar mais. Preços das apostas mínimas da Caixa vigentes desde julho de 2025: Mega-Sena e +Milionária R$ 6,00; Lotofácil e Timemania R$ 3,50; Quina, Dupla Sena, Lotomania e Super Sete R$ 3,00; Dia de Sorte R$ 2,50. Confira no volante antes de apostar.</p>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const C=(n,k)=>{if(k<0||k>n||n<0)return 0;let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return Math.round(r)};
+const combs=(arr,k)=>{const out=[];const go=(s,cur)=>{if(cur.length===k){out.push(cur.slice());return}for(let i=s;i<=arr.length-(k-cur.length);i++){cur.push(arr[i]);go(i+1,cur);cur.pop()}};go(0,[]);return out};
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num=v=>v.toLocaleString('pt-BR');
+// Inteiro uniforme em [0,n): descarta o excedente antes do módulo (sem viés).
+const rnd=n=>{const lim=Math.floor(4294967296/n)*n;const b=new Uint32Array(1);let x;do{crypto.getRandomValues(b);x=b[0]}while(x>=lim);return x%n};
+const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+// Modalidades atuais das Loterias Caixa (dez/2026). pick = marcações da aposta simples, draw = números sorteados, mx = máximo por volante, fx = faixas premiadas por acertos.
+const JOGOS={
+ mega:{nome:'Mega-Sena',max:60,pick:6,draw:6,preco:6,mx:20,fx:{6:'sena',5:'quina',4:'quadra'}},
+ lotofacil:{nome:'Lotofácil',max:25,pick:15,draw:15,preco:3.5,mx:20,cols:5,fx:{15:'15 pontos',14:'14 pontos',13:'13 pontos',12:'12 pontos',11:'11 pontos'}},
+ quina:{nome:'Quina',max:80,pick:5,draw:5,preco:3,mx:15,fx:{5:'quina',4:'quadra',3:'terno',2:'duque'}},
+ dupla:{nome:'Dupla Sena',max:50,pick:6,draw:6,preco:3,mx:15,dupla:true,fx:{6:'sena',5:'quina',4:'quadra',3:'terno'},obs:'Cada cartão concorre em cada um dos dois sorteios do concurso, conferidos separadamente.'},
+ dia:{nome:'Dia de Sorte',max:31,pick:7,draw:7,preco:2.5,mx:15,mes:true,fx:{7:'7 acertos',6:'6 acertos',5:'5 acertos',4:'4 acertos'},obs:'O app escolhe aleatoriamente um Mês da Sorte para cada cartão. O mês é conferido à parte, mesmo sem acertos nas dezenas.'},
+ mais:{nome:'+Milionária',max:50,pick:6,draw:6,preco:6,mx:12,trevo:true,obs:'O prêmio combina números e trevos: 3 números sem trevo e 2 números sem trevo não premiam.'},
+ time:{nome:'Timemania',max:80,pick:10,draw:7,preco:3.5,mx:10,time:true,fx:{7:'7 acertos',6:'6 acertos',5:'5 acertos',4:'4 acertos',3:'3 acertos'},obs:'Escolha o Time do Coração no volante. O app não escolhe nem confere o time; aqui, só as dezenas são conferidas.'},
+ lotomania:{nome:'Lotomania',max:100,pick:50,draw:20,preco:3,mx:50,zero:true,fx:{20:'20 pontos',19:'19 pontos',18:'18 pontos',17:'17 pontos',16:'16 pontos',15:'15 pontos',0:'0 pontos'}},
+ super7:{nome:'Super Sete',super7:true,preco:3,fx:{7:'7 colunas',6:'6 colunas',5:'5 colunas',4:'4 colunas',3:'3 colunas'}},
+ loteca:{nome:'Loteca (futebol)',loteca:true,preco:4}
+};
+// Chaves do manual. Grupos: [tipo, tamanho n, quantas por cartão k]. origem = de onde veio cada k.
+const CHAVES=[
+ {id:'a',nome:'Diagonal de 3, 3 cartões',pg:'Grupos de 8 dezenas, págs. 1 a 7',gr:[['d',3,1]],origem:'k=1 deduzido: 8 dezenas em cartões de 6.'},
+ {id:'b',nome:'Cruz de 4 (2 por cartão), 6 cartões',pg:'Grupo em cruz, pág. 9',gr:[['x',4,2]],origem:'k=2 pelo Lembrete ao apostador ("errar 2 em 4").'},
+ {id:'c',nome:'Cruz de 5 (2 por cartão), 10 cartões',pg:'Matriz da pág. 24',gr:[['x',5,2]],origem:'k=2 pelo Lembrete ao apostador ("errar 3 em 5").'},
+ {id:'d',nome:'Diagonal e círculo, 9 cartões',pg:'Matriz das págs. 33 e 34',gr:[['d',3,1],['o',3,1]],origem:'k=1 visto na matriz legível da pág. 33.'},
+ {id:'e',nome:'Cruz e diagonal, 9 cartões',pg:'Matriz da pág. 32',gr:[['x',3,1],['d',3,1]],origem:'k=1 visto na matriz legível da pág. 32.'},
+ {id:'f',nome:'Diagonal, círculo e cruz, 27 cartões',pg:'Matrizes das págs. 39 a 44',gr:[['d',3,1],['o',3,1],['x',3,1]],origem:'k=1 deduzido: com k=2 o cartão passaria de 6 dezenas. Estrutura compatível com a demonstração do autor numa reportagem do SBT (data informada pelo Edson, 2004/2005, não confirmada).'},
+ {id:'g',nome:'Volante grande (+4 fixas), 9 cartões',pg:'Matrizes das págs. 45 a 48',gr:[['d',3,1],['o',3,1]],extra:4,origem:'k=1 deduzido: 14 dezenas em volantes de 10.'},
+ {id:'h',nome:'Diagonal de 3 (escolhe 1) + círculo de 4 (escolhe 2) · 18 cartões',pg:'Matrizes das págs. 37 e 38',gr:[['d',3,1],['o',4,2]],origem:'Págs. 37 e 38: os 18 cartões de cada página foram conferidos na leitura do scan (páginas escaneadas de cabeça para baixo).'}
+];
+const NOME={f:'fixa',d:'diagonal',o:'círculo',x:'cruz'};const NA={d:'na',o:'no',x:'na'};const DA={d:'da',o:'do',x:'da'};
+const okChave=(j,c)=>j.loteca?false:j.super7?c.gr.every(g=>g[2]===1)&&!c.extra:(j.pick+(c.extra||0))<=j.mx;
+
+let atual=null;
+const sel=$('jogo');sel.innerHTML=Object.entries(JOGOS).map(([k,j])=>`<option value="${k}">${j.nome}</option>`).join('');
+$('mes').innerHTML+=MESES.map(m=>`<option>${m}</option>`).join('');
+function opcoesChave(){const j=JOGOS[sel.value];const prev=$('chave').value;const ok=CHAVES.filter(c=>okChave(j,c));
+ $('chave').innerHTML=ok.length?ok.map(c=>`<option value="${c.id}">${c.nome}</option>`).join(''):'<option value="">Sem chave (jogo de futebol)</option>';
+ if(ok.some(c=>c.id===prev))$('chave').value=prev;$('chave').disabled=!ok.length;
+ $('dica').textContent=(j.super7?'No Super Sete cada grupo do livro vira uma coluna com 3 números possíveis; as outras colunas ficam fixas. ':j.loteca?'A Loteca continua ativa, mas é palpite de futebol: as chaves do livro não se aplicam. ':(j.mx===j.pick?`${j.nome} tem preço único (${j.pick} números), então a chave de volante grande não entra. `:''))+(j.super7?'A chave de 18 cartões não entra aqui, porque o círculo dela leva 2 por cartão.':'');
+ $('lb2').hidden=!j.dupla;$('lbT').hidden=!j.trevo;$('lbM').hidden=!j.mes;
+ $('sorteio').previousSibling.textContent=j.dupla?'1º sorteio':j.super7?'Números sorteados, coluna 1 a 7':'Números sorteados';}
+$('leg').innerHTML=`<span><i class="c f" style="aspect-ratio:auto">07</i>fixa, vai em todos</span><span><i class="c d" style="aspect-ratio:auto">03</i>diagonal</span><span><i class="c o" style="aspect-ratio:auto">26</i>círculo</span><span><i class="c x" style="aspect-ratio:auto">18</i>cruz</span>`;
+
+// Nome do jogo no topo de cada cartão, na cor da modalidade (só texto, sem logo da Caixa). Contraste ≥ 4,5:1 no tema claro e no escuro.
+const CORES={mega:['#1a7a4c','#4fd18f'],lotofacil:['#930089','#e47ad8'],quina:['#3d2a9a','#a99cf2'],lotomania:['#b05500','#ff9a3c'],time:['#2b7a0b','#a8e05a'],dupla:['#a31d2c','#ff7d8a'],dia:['#8f5a12','#e3b25c'],mais:['#2e3a8c','#93a3f5'],super7:['#4f7a00','#b5dc55'],loteca:['#c0280f','#ff8a6b']};
+const tagJogo=a=>{const c=CORES[a.jk];return c?`<div class="jg" style="--jc:light-dark(${c[0]},${c[1]})">${JOGOS[a.jk].nome}</div>`:''};
+function sortear(max,n){const a=Array.from({length:max},(_,i)=>i+1);for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)}
+const p2=(v,j)=>j&&j.zero&&v===100?'00':String(v).padStart(2,'0');
+
+// Fixas do apostador: o livro deixa trocar as marcações simples por qualquer dezena, iguais em todos os cartões.
+// As escolhidas entram como fixas; o resto da matriz (outras fixas e os grupos) é sorteado entre as dezenas que sobraram.
+function montar(jk,ck,minhas){
+ const j=JOGOS[jk];minhas=(minhas||[]).slice().sort((a,b)=>a-b);
+ if(j.loteca)return montarLoteca();
+ const ch=CHAVES.find(c=>c.id===ck);
+ if(j.super7)return montarSuper7(ch);
+ const per=j.pick+(ch.extra||0);
+ const nf=per-ch.gr.reduce((s,g)=>s+g[2],0);
+ const tot=nf+ch.gr.reduce((s,g)=>s+g[1],0);
+ if(minhas.length>nf)throw new Error('fixas demais');
+ const usadas=new Set(minhas),resto=sortear(j.max,j.max).filter(v=>!usadas.has(v));
+ const dz=[...minhas,...resto].slice(0,tot);
+ const fix=dz.slice(0,nf).sort((a,b)=>a-b);
+ let p=nf;const grupos=ch.gr.map(([t,n,k])=>{const nums=dz.slice(p,p+n).sort((a,b)=>a-b);p+=n;return{t,n,k,nums}});
+ const e=()=>{const x={};if(j.mes)x.mes=MESES[rnd(12)];if(j.trevo)x.trevos=sortear(6,2).sort();return x};
+ const a=montarDe(jk,ck,fix,grupos,e);if(minhas.length)a.minhas=minhas;return a;
+}
+// Monta os cartões a partir de fixas e grupos já definidos (usado também nos testes).
+function montarDe(jk,ck,fix,grupos,extraFn){
+ const j=JOGOS[jk],ch=CHAVES.find(c=>c.id===ck);
+ grupos=grupos.map(g=>({...g,opts:combs(g.nums,g.k)}));
+ let cards=[[]];
+ grupos.forEach(g=>{const nx=[];cards.forEach(c=>g.opts.forEach(o=>nx.push(c.concat(o.map(v=>[v,g.t])))));cards=nx});
+ cards=cards.map(c=>{const all=fix.map(v=>[v,'f']).concat(c);all.sort((a,b)=>a[0]-b[0]);return{n:all,e:extraFn?extraFn():{}}});
+ const per=cards[0].n.length;
+ const precoCard=j.preco*(j.mx===j.pick?1:C(per,j.pick));
+ const dz=fix.concat(...grupos.map(g=>g.nums)).sort((a,b)=>a-b);
+ return{jk,ck,j,ch,fix,grupos:grupos.map(({opts,...g})=>g),cards,per,precoCard,dz,quando:Date.now()};
+}
+function montarSuper7(ch){
+ const cols=sortear(7,ch.gr.length).map(c=>c-1);
+ const fixo=Array.from({length:7},()=>rnd(10));
+ const grupos=ch.gr.map(([t,n],i)=>({t,col:cols[i],dig:sortear(10,n).map(d=>d-1).sort((a,b)=>a-b)}));
+ return montarSuper7De(ch,fixo,grupos);
+}
+function montarSuper7De(ch,fixo,grupos){
+ let cards=[fixo.map(d=>[d,'f'])];
+ grupos.forEach(g=>{const nx=[];cards.forEach(c=>g.dig.forEach(d=>{const k=c.map(x=>x.slice());k[g.col]=[d,g.t];nx.push(k)}));cards=nx});
+ return{jk:'super7',ck:ch.id,j:JOGOS.super7,ch,grupos,fixo,s7:cards,precoCard:3,quando:Date.now()};
+}
+function montarLoteca(){
+ const r=['1','X','2'];const dup=rnd(14);
+ return{jk:'loteca',j:JOGOS.loteca,loteca:Array.from({length:14},(_,i)=>i===dup?sortear(3,2).sort().map(x=>r[x-1]).join(' ou '):r[rnd(3)]),quando:Date.now()};
+}
+
+// Validação compartilhada (histórico, conferência, cobertura e custo). Devolve o motivo ou null.
+const inteiro=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;const TIPOS=new Set(['f','d','o','x']);const par=(x,a,b)=>Array.isArray(x)&&x.length===2&&inteiro(x[0],a,b)&&TIPOS.has(x[1]);
+function motivoCartao(a,c){
+ if(a.s7){if(!Array.isArray(c)||c.length!==7||!c.every(x=>par(x,0,9)))return'colunas inválidas';return null}
+ const j=a.j;
+ if(!c||!Array.isArray(c.n))return'cartão sem números';
+ if(!c.n.every(x=>par(x,1,j.max)))return'formato do cartão inválido (esperado par número e marcação)';
+ const v=c.n.map(x=>x[0]);
+ if(v.length!==a.per)return`cartão com ${v.length} números (esperado ${a.per})`;
+ if(!v.every(x=>inteiro(x,1,j.max)))return'número fora do volante';
+ if(new Set(v).size!==v.length)return'número repetido';
+ const e=c.e||{};
+ if(j.trevo){const t=e.trevos;if(!Array.isArray(t)||t.length!==2||!t.every(x=>inteiro(x,1,6))||t[0]===t[1])return'trevos inválidos (precisa de 2 trevos diferentes de 1 a 6)'}
+ if(j.mes&&!MESES.includes(e.mes))return'Mês da Sorte inválido';
+ return null;
+}
+function motivoRegistro(x){
+ if(!x||!JOGOS[x.jk])return'modalidade desconhecida';
+ const j=JOGOS[x.jk];
+ if(j.loteca)return Array.isArray(x.loteca)&&x.loteca.length===14?null:'palpites ausentes';
+ const ch=CHAVES.find(c=>c.id===x.ck);if(!ch||!okChave(j,ch))return'chave desconhecida';
+ if(j.super7)return Array.isArray(x.s7)&&x.s7.length&&Array.isArray(x.fixo)&&x.fixo.length===7&&Array.isArray(x.grupos)?null:'cartões ausentes';
+ if(!Array.isArray(x.cards)||!x.cards.length)return'cartões ausentes';
+ if(!Array.isArray(x.fix)||!Array.isArray(x.grupos)||!Array.isArray(x.dz)||!inteiro(x.per,j.pick,j.mx))return'estrutura do lote incompleta';
+ if(x.minhas!==undefined&&!(Array.isArray(x.minhas)&&x.minhas.every(v=>x.fix.includes(v))))return'fixas escolhidas inconsistentes';
+ return null;
+}
+const validos=a=>(a.s7||a.cards).filter(c=>!motivoCartao(a,c));
+// Garantia condicional: melhor cartão = acertos nas fixas + soma de min(k, sorteadas no grupo).
+const garantia=(a,fh,gh)=>fh+a.grupos.reduce((s,g,i)=>s+Math.min(g.k,gh[i]),0);
+// Cobertura: combinações simples pagas e únicas.
+// Chave de deduplicação: cópias ordenadas de números e trevos (o registro original não muda). Super Sete mantém a ordem das colunas.
+const ordem=v=>[...v].sort((x,y)=>x-y);
+const sufixo=c=>(extrasDe(c).trevos?'|'+ordem(extrasDe(c).trevos).join(','):'')+(extrasDe(c).mes?'|'+extrasDe(c).mes:'');
+function cobertura(a){
+ const ok=validos(a);
+ if(a.s7)return{pagas:ok.length,unicas:new Set(ok.map(c=>c.map(x=>x[0]).join(''))).size};
+ const s=a.j.pick,pagas=ok.length*C(a.per,s);
+ // cartão do tamanho da aposta simples (Lotomania, Timemania e chaves comuns): cada cartão é uma combinação, sem enumerar subconjuntos
+ if(a.per===s)return{pagas,unicas:new Set(ok.map(c=>ordem(c.n.map(x=>x[0])).join(',')+sufixo(c))).size};
+ if(pagas>300000)return{pagas,unicas:null};
+ const u=new Set();ok.forEach(c=>{const sf=sufixo(c);combs(ordem(c.n.map(x=>x[0])),s).forEach(k=>u.add(k.join(',')+sf))});
+ return{pagas,unicas:u.size};
+}
+function nomeFaixa(j,r){return j.fx&&j.fx[r]}
+function faixaMais(r,t){if(r>=4)return`${r} números + ${t===2?'2 trevos':'1 ou 0 trevo'}`;if(r===3&&t>0)return`3 números + ${t} trevo${t>1?'s':''}`;if(r===2&&t>0)return`2 números + ${t} trevo${t>1?'s':''}`;return null}
+
+// Conferência pura: devolve faixas premiadas (apostas simples por faixa), acertos por cartão e extras.
+function avaliar(a,inp){
+ const j=a.j,out={faixas:{},rank:{},cartoes:[],extras:[],pendentes:null};if(j.trevo&&!inp.trevos)out.pendentes={};
+ const add=(k,q,rk)=>{if(q>0){out.faixas[k]=(out.faixas[k]||0)+q;out.rank[k]=rk}};
+ if(a.s7){a.s7.forEach(c=>{const m=motivoCartao(a,c);if(m){out.cartoes.push({inv:m});return}const h=c.filter(([v],k)=>inp.s7[k]===v).length;out.cartoes.push({h});const f=nomeFaixa(j,h);if(f)add(f,1,h)});const hs=out.cartoes.filter(x=>!x.inv).map(x=>x.h);out.melhor=hs.length?Math.max(...hs):null;out.invalidos=out.cartoes.filter(x=>x.inv).length;out.incompleto=!loteCompleto(a);return out}
+ const s=j.pick;
+ const sorteios=j.dupla?[['1º sorteio',inp.d1],['2º sorteio',inp.d2]]:[['',inp.d1]];
+ a.cards.forEach(c=>{
+  const m=motivoCartao(a,c);if(m){out.cartoes.push({inv:m});return}
+  const n=c.n.length,res={};
+  sorteios.forEach(([lab,set])=>{if(!set)return;const h=c.n.filter(([v])=>set.has(v)).length;res[lab||'h']=h;
+   if(j.trevo){if(!inp.trevos){res.t=null;for(let r=2;r<=6;r++){const q=C(h,r)*C(n-h,s-r);if(q)out.pendentes[r]=(out.pendentes[r]||0)+q}}
+    else{const t=extrasDe(c).trevos.filter(x=>inp.trevos.has(x)).length;res.t=t;
+    for(let r=2;r<=6;r++){const f=faixaMais(r,t);if(f)add(f,C(h,r)*C(n-h,s-r),r*10+t)}}}
+   else if(n===s){const f=j.fx[h];if(f!==undefined)add((lab?lab+': ':'')+f,1,(lab==='2º sorteio'?0:1000)+(h===0?0.5:h))}
+   else for(const r of Object.keys(j.fx).map(Number))add((lab?lab+': ':'')+j.fx[r],C(h,r)*C(n-h,s-r),(lab==='2º sorteio'?0:1000)+(r===0?0.5:r))});
+  if(j.mes&&inp.mes&&extrasDe(c).mes===inp.mes){res.mes=true;res.premiosMes=C(n,s)}
+  out.cartoes.push(res)});
+ if(j.mes&&inp.mes){const cm=out.cartoes.filter(x=>x.mes),q=cm.length,p=cm.reduce((t,x)=>t+x.premiosMes,0);out.premiosMes=p;
+  out.extras.push(q?`Mês da Sorte (${inp.mes}) certo em ${q} ${q>1?'cartões':'cartão'}: ${num(p)} ${p>1?'prêmios':'prêmio'} do mês (cada aposta simples do volante leva o mês).`:`Mês da Sorte (${inp.mes}): nenhum cartão acertou.`)}
+ if(j.dupla&&!inp.d2)out.extras.push('2º sorteio não conferido.');
+ if(j.time)out.extras.push('Time do Coração não conferido.');
+ // checagem da fórmula da garantia contra o melhor cartão real
+ const d=inp.d1,fh=a.fix.filter(v=>d.has(v)).length,gh=a.grupos.map(g=>g.nums.filter(v=>d.has(v)).length);
+ out.formula=garantia(a,fh,gh);const ok=out.cartoes.filter(x=>!x.inv);out.fh=fh;out.gh=gh;out.invalidos=out.cartoes.length-ok.length;
+ if(j.dupla){out.porSorteio=[['1º sorteio',inp.d1],['2º sorteio',inp.d2]].map(([lab,set])=>{if(!set)return{lab,conferido:false};const f=a.fix.filter(v=>set.has(v)).length,g=a.grupos.map(gr=>gr.nums.filter(v=>set.has(v)).length);return{lab,conferido:true,melhor:ok.length?Math.max(...ok.map(x=>x[lab])):null,formula:garantia(a,f,g),fh:f,gh:g}});out.melhor=out.porSorteio[0].melhor}
+ else{const hs=ok.map(x=>x.h);out.melhor=hs.length?Math.max(...hs):null}
+ out.incompleto=!loteCompleto(a);
+ return out;
+}
+
+// hits: Set (um sorteio) ou {s1,s2} (Dupla Sena: contorno cheio = 1º, tracejado = 2º, duplo = os dois)
+const acertou=(hits,v)=>!hits?'':hits instanceof Set?(hits.has(v)?' hit':''):((hits.s1&&hits.s1.has(v)?' hit':'')+(hits.s2&&hits.s2.has(v)?' hit2':''));
+function grade(j,marks,hits){let h='';for(let v=1;v<=j.max;v++){const t=marks.get(v);h+=`<div class="c ${t||''}${t?acertou(hits,v):''}">${p2(v,j)}</div>`}return`<div class="g" style="--cols:${j.cols||10}">${h}</div>`}
+function grade7Mat(a){const mk=a.fixo.map(d=>({[d]:'f'}));a.grupos.forEach(g=>{mk[g.col]={};g.dig.forEach(d=>mk[g.col][d]=g.t)});let h='';for(let d=0;d<10;d++)for(let c=0;c<7;c++){const t=mk[c][d];h+=`<div class="c ${t||''}">${d}</div>`}return`<div class="g" style="--cols:7">${h}</div>`}
+function grade7(card,hits){let h='';for(let d=0;d<10;d++)for(let c=0;c<7;c++){const [v,t]=card[c];const on=v===d;h+=`<div class="c ${on?t:''}${on&&hits&&hits[c]===d?' hit':''}">${d}</div>`}return`<div class="g" style="--cols:7">${h}</div>`}
+// Extras ausentes valem como {} na leitura, sem alterar o registro. Jogos que exigem extras já invalidam o cartão em motivoCartao().
+const extrasDe=c=>(c&&c.e&&typeof c.e==='object')?c.e:{};
+const extras=(j,e)=>{e=e&&typeof e==='object'?e:{};return[e.mes?`Mês da Sorte: <b>${e.mes}</b>`:'',e.trevos?`Trevos: <b>${e.trevos.join(' e ')}</b>`:'',j.time?'Time do Coração: <b>escolha no volante</b>':''].filter(Boolean).join(' · ')};
+
+// Cenários de garantia sempre viáveis: nunca pedem mais fixas do que sorteadas nem quantidades negativas.
+// Cada cenário traz a distribuição dos sorteados (fixas, por grupo, fora da matriz) e o melhor cartão pela fórmula.
+function cenariosGarantia(a){
+ const j=a.j,F=a.fix.length,D=j.draw,G=a.grupos,fora=j.max-a.dz.length,out=[];
+ const add=(fh,xs,txt)=>{const resto=D-fh-xs.reduce((t,x)=>t+x,0);if(fh<0||resto<0||resto>fora||xs.some((x,i)=>x<0||x>G[i].n))return;
+  const v=fh+G.reduce((t,g,i)=>t+Math.min(g.k,xs[i]),0);const chave=fh+'|'+xs.join(',')+'|'+resto;if(out.some(o=>o.chave===chave))return;out.push({fh,xs,resto,v,txt,chave})};
+ const fh=Math.min(F,D),rem=D-fh;
+ // 1) fixas que couberem e o resto espalhado, até k por grupo
+ {let r=rem;const xs=G.map(g=>{const x=Math.min(g.k,r);r-=x;return x});add(fh,xs,null)}
+ // 2) fixas que couberem e o resto concentrado no 1º grupo
+ if(rem>0)add(fh,G.map((g,i)=>i===0?Math.min(rem,g.n):0),null);
+ // 3) uma fixa a menos, resto concentrado no 1º grupo
+ if(fh>0)add(fh-1,G.map((g,i)=>i===0?Math.min(rem+1,g.n):0),null);
+ return out.map(o=>{const partes=[`${o.fh} ${o.fh===1?'fixa':'fixas'}${o.fh===F?' (todas)':''}`];
+  o.xs.forEach((x,i)=>{if(x)partes.push(`${x} ${DA[G[i].t]} ${NOME[G[i].t]}`)});if(o.resto)partes.push(`${o.resto} fora da matriz`);
+  return{...o,txt:partes.join(', ')}});
+}
+// Chance de algum prêmio (quadra ou mais) na Mega-Sena, por classes de distribuição dos sorteados:
+// (fixas sorteadas, sorteadas por grupo), cada classe pesada por C(F,fh)·ΠC(n,g)·C(fora,6−t).
+// Melhor aposta simples do lote = min(6, fixas sorteadas + Σ min(k, sorteadas no grupo)).
+// Comparação: D combinações simples distintas ao acaso, P = 1 − Π(1 − K/(N−i)), com K = combinações com quadra+ para uma aposta.
+// Integridade do lote reaberto: a matriz salva (fix, grupos, dz) precisa ser coerente com a chave
+// e os cartões precisam ser exatamente o produto previsto. Vale para todas as modalidades de números e para o Super Sete.
+function matrizCoerente(a){
+ const ch=a.ch;if(!ch||!Array.isArray(a.grupos)||a.grupos.length!==ch.gr.length)return false;
+ if(a.s7){if(!Array.isArray(a.fixo)||a.fixo.length!==7||!a.fixo.every(d=>inteiro(d,0,9)))return false;
+  const cols=new Set();for(let i=0;i<ch.gr.length;i++){const g=a.grupos[i],[t,n]=ch.gr[i];
+   if(!g||g.t!==t||!inteiro(g.col,0,6)||cols.has(g.col)||!Array.isArray(g.dig)||g.dig.length!==n||new Set(g.dig).size!==n||!g.dig.every(d=>inteiro(d,0,9)))return false;cols.add(g.col)}
+  return true}
+ const j=a.j,per=j.pick+(ch.extra||0),nf=per-ch.gr.reduce((t,g)=>t+g[2],0);
+ if(!Array.isArray(a.fix)||a.fix.length!==nf||a.per!==per)return false;
+ const uni=[...a.fix];
+ for(let i=0;i<ch.gr.length;i++){const g=a.grupos[i],[t,n,k]=ch.gr[i];
+  if(!g||g.t!==t||g.n!==n||g.k!==k||!Array.isArray(g.nums)||g.nums.length!==n)return false;uni.push(...g.nums)}
+ if(!uni.every(v=>inteiro(v,1,j.max))||new Set(uni).size!==uni.length)return false;
+ return Array.isArray(a.dz)&&ordem(a.dz).join(',')===ordem(uni).join(',');
+}
+function loteCompleto(a){
+ // Lote com cartão inválido nunca é completo; checado antes de ler qualquer cartão.
+ const lista=a&&(a.s7||a.cards);if(!Array.isArray(lista)||lista.some(c=>motivoCartao(a,c)))return false;
+ if(!matrizCoerente(a))return false;
+ if(a.s7){let esp=[a.fixo.slice()];for(const g of a.grupos){const nx=[];for(const c of esp)for(const d of g.dig){const k=c.slice();k[g.col]=d;nx.push(k)}esp=nx}
+  const prev=new Set(esp.map(c=>c.join(''))),reais=new Set(a.s7.map(c=>c.map(x=>x[0]).join('')));
+  return prev.size===reais.size&&[...prev].every(k=>reais.has(k))}
+ let esp=[[]];for(const g of a.grupos){const nx=[];for(const c of esp)for(const o of combs(ordem(g.nums),g.k))nx.push(c.concat(o));esp=nx}
+ const prev=new Set(esp.map(c=>ordem([...a.fix,...c]).join(',')));
+ const reais=new Set(a.cards.map(c=>ordem(c.n.map(x=>x[0])).join(',')));
+ return prev.size===reais.size&&[...prev].every(k=>reais.has(k));
+}
+// Chance de algum prêmio por classes (fixas sorteadas, sorteadas por grupo), pesadas por C(F,fh)·ΠC(|nums|,g)·C(fora,draw−t).
+// Melhor aposta simples do lote = min(pick, fixas + Σ min(k, g)). Modalidades com sorteio único e sem extras.
+const CHANCE={dia:{mn:4,premio:'4 acertos ou mais',topo:'7 acertos',mes:true},dupla:{mn:3,premio:'terno ou mais',topo:'sena',dupla:true},mega:{mn:4,premio:'quadra ou mais',topo:'sena'},quina:{mn:2,premio:'duque ou mais',topo:'quina'},lotofacil:{mn:11,premio:'11 pontos ou mais',topo:'15 pontos'}};
+// Combinações simples distintas só pelas dezenas (para o Dia de Sorte, o mês fica de fora da comparação ao acaso).
+function unicasDezenas(a){const s=a.j.pick,u=new Set();validos(a).forEach(c=>{const v=ordem(c.n.map(x=>x[0]));(a.per===s?[v]:combs(v,s)).forEach(k=>u.add(k.join(',')))});return u.size}
+// +Milionária: a unidade é a aposta simples completa (6 dezenas + 2 trevos do mesmo cartão). Para cada subconjunto S da matriz
+// (até 6 dezenas, peso C(50−M, 6−|S|)) e cada um dos 15 pares de trevos, o resultado conta uma vez se alguma aposta do lote premia.
+const PARES=[];for(let x=1;x<=6;x++)for(let y=x+1;y<=6;y++)PARES.push([x,y]);
+const premiaMais=(h,t)=>h>=4||(h>=2&&t>=1);
+const CFG_MAIS={premio:'4 dezenas ou mais, ou 2 ou 3 dezenas com pelo menos 1 trevo, na mesma aposta',topo:'1ª faixa (6 dezenas + 2 trevos)',mais:true};
+function chancesMais(a){
+ if((a.cards||[]).length!==validos(a).length||!loteCompleto(a))return{incompleto:true};
+ const j=a.j,dz=ordem([...new Set(a.cards.flatMap(c=>c.n.map(x=>x[0])))]),M=dz.length,ix=new Map(dz.map((v,i)=>[v,i]));
+ const pop=x=>{let c=0;while(x){x&=x-1;c++}return c};
+ const cm=a.cards.map(c=>c.n.reduce((m,[v])=>m|(1<<ix.get(v)),0)),tr=a.cards.map(c=>extrasDe(c).trevos);
+ const N=C(j.max,j.draw)*PARES.length,porPar=PARES.map(()=>0);let premiados=0,topo=0;
+ for(let S=0;S<(1<<M);S++){const r=pop(S);if(r>j.draw)continue;const w=C(j.max-M,j.draw-r);if(!w)continue;
+  const h=cm.map(m=>Math.min(j.pick,pop(m&S)));
+  PARES.forEach((P,q)=>{let ok=false,tp=false;for(let i=0;i<h.length;i++){const t=tr[i].filter(x=>x===P[0]||x===P[1]).length;
+    if(premiaMais(h[i],t))ok=true;if(h[i]===j.pick&&t===2)tp=true}
+   if(ok){premiados+=w;porPar[q]+=w}if(tp)topo+=w})}
+ // Aposta simples fixa: dezenas por hipergeométrica; dos 15 pares sorteáveis, 1 acerta 2 trevos, 8 acertam 1 e 6 nenhum.
+ let K=0;for(let h=0;h<=j.pick;h++)K+=C(j.draw,h)*C(j.max-j.draw,j.pick-h)*[[0,6],[1,8],[2,1]].reduce((s,[t,q])=>s+(premiaMais(h,t)?q:0),0);
+ const aleat=D=>{if(D>N-K)return{p:1,certo:true};let sl=0;for(let i=0;i<D;i++)sl+=Math.log1p(-K/(N-i));return{p:-Math.expm1(sl),certo:false}};
+ const cob=cobertura(a),rD=aleat(cob.unicas),rP=cob.pagas!==cob.unicas?aleat(cob.pagas):null;
+ return{cfg:CFG_MAIS,N,K,premiados,topo,porPar,D:cob.unicas,pagas:cob.pagas,pChave:premiados/N,certoChave:premiados===N,
+  pD:rD.p,certoD:rD.certo,pPagas:rP?rP.p:null,certoPagas:rP?rP.certo:false};
+}
+function chancesChave(a){
+ if(a&&!a.s7&&a.jk==='mais')return chancesMais(a);
+ const cfg=a&&!a.s7&&CHANCE[a.jk];if(!cfg)return null;
+ if((a.cards||[]).length!==validos(a).length||!loteCompleto(a))return{incompleto:true};
+ const j=a.j,N=C(j.max,j.draw),G=a.grupos.map(g=>({n:g.nums.length,k:g.k})),F=a.fix.length,fora=j.max-F-G.reduce((t,g)=>t+g.n,0);
+ const por={};let soma=0;
+ const passo=(i,t,peso,s,fh)=>{if(i===G.length){const w=peso*C(fora,j.draw-t);soma+=w;const h=Math.min(j.pick,fh+s);por[h]=(por[h]||0)+w;return}
+  for(let g=0;g<=Math.min(G[i].n,j.draw-t);g++)passo(i+1,t+g,peso*C(G[i].n,g),s+Math.min(G[i].k,g),fh)};
+ for(let fh=0;fh<=Math.min(F,j.draw);fh++)passo(0,fh,C(F,fh),0,fh);
+ let premiados=0;for(let h=cfg.mn;h<=j.pick;h++)premiados+=por[h]||0;
+ const topo=por[j.pick]||0;
+ let K=0;for(let r=cfg.mn;r<=j.pick;r++)K+=C(j.draw,r)*C(j.max-j.draw,j.pick-r);
+ // Ao acaso, D distintas: P(nenhum) = Π(1 − K/(N−i)); certeza matemática quando D > N − K.
+ const aleat=D=>{if(D>N-K)return{p:1,certo:true};let sl=0;for(let i=0;i<D;i++)sl+=Math.log1p(-K/(N-i));return{p:-Math.expm1(sl),certo:false}};
+ const cob0=cobertura(a),cob=cfg.mes?{pagas:cob0.pagas,unicas:unicasDezenas(a)}:cob0,rD=aleat(cob.unicas),rP=cob.pagas!==cob.unicas?aleat(cob.pagas):null;
+ // Dia de Sorte: o mês é evento separado (1/12 por aposta); no lote, m meses distintos dão m/12.
+ const meses=cfg.mes?new Set(a.cards.map(c=>extrasDe(c).mes)).size:0;
+ const por4={};for(let h=cfg.mn;h<=j.pick;h++)por4[h]=por[h]||0;
+ return{cfg,N,K,por:por4,soma,premiados,topo,sena:topo,D:cob.unicas,pagas:cob.pagas,pChave:premiados/N,certoChave:premiados===N,
+  pD:rD.p,certoD:rD.certo,pPagas:rP?rP.p:null,certoPagas:rP?rP.certo:false,meses,pMes:meses/12,pAlgum:cfg.mes?1-(1-premiados/N)*(1-meses/12):null};
+}
+// Formatação: nunca 100% ou 0% por arredondamento; "1 em X" só quando não esconde a diferença para a certeza.
+function fmtChance(p,certo,motivo){
+ if(certo)return`100% (certeza: ${motivo||'não há combinações perdedoras suficientes'})`;
+ if(p>=1)return'mais de 99,99%';
+ const pct=p*100,s2=pct.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+ if(pct>=99.995)return'mais de 99,99%';
+ if(pct<0.005)return`menos de 0,01% · ${umEm(p)}`;
+ const x=1/p;return x<1.005?`${s2}%`:`${s2}% · ${umEm(p)}`;
+}
+const umEm=p=>{const x=1/p;return'1 em '+x.toLocaleString('pt-BR',{maximumFractionDigits:x<1000?2:0})};
+// Dupla Sena: o mesmo lote concorre em dois sorteios independentes; para o lote fixo, P(algum prêmio em pelo menos um) = p(2 − p).
+// A comparação ao acaso no concurso fica de fora: p(2 − p) aplicado à média seria só aproximação.
+// Dia de Sorte: prêmio pelas dezenas, pelo mês e por pelo menos um deles, com dezenas e mês independentes.
+function mesDia(c){
+ const cobre=c.meses===12;
+ return`<table class="gt"><tr><td>Mês da Sorte (${c.meses} ${c.meses===1?'mês':'meses diferentes'} no lote)</td><td>${fmtChance(c.pMes,cobre,'o lote cobre os 12 meses')}</td></tr>
+  <tr><td>Esta chave, por pelo menos um deles (dezenas ou mês)</td><td>${fmtChance(c.pAlgum,cobre||c.certoChave,cobre?'o lote cobre os 12 meses':undefined)}</td></tr>
+  ${cobre?'<tr><td colspan="2" style="color:var(--or);text-align:left;font-weight:400">Este lote cobre os 12 meses, então pelo menos uma aposta acerta o Mês da Sorte. O prêmio é de R$ 2,50 por aposta simples premiada. Isso não garante recuperar o custo do lote.</td></tr>':''}</table>
+  <p style="font-size:14px;color:var(--mut)">A comparação ao acaso acima vale só para as dezenas. A chance do mês depende de quantos meses diferentes o lote tem, e repetir o mesmo mês não aumenta essa chance.</p>`;
+}
+function concursoDupla(c){
+ const p=c.pChave,s=c.topo/c.N;
+ return`<table class="gt"><tr><td>Esta chave, em pelo menos um dos dois sorteios</td><td>${fmtChance(p*(2-p),c.certoChave)}<br><small style="font-weight:400;color:var(--mut)">sena: ${umEm(s*(2-s))}</small></td></tr></table>
+  <p style="font-size:14px;color:var(--mut)">Conta feita com os dois sorteios independentes. A comparação ao acaso no concurso não aparece porque o mesmo lote concorre em cada um dos dois sorteios, e a conta simples daria só uma aproximação. Deixar o 2º resultado em branco muda só a conferência, não essas chances.</p>`;
+}
+function blocoChances(a){
+ const c=chancesChave(a);if(!c)return'';
+ if(c.incompleto)return'<p style="color:var(--mut);font-size:14px">Lote incompleto ou alterado (cartão excluído, faltando ou diferente da matriz): a chance de prêmio não é calculada para este lote.</p>';
+ const lin=(rot,p,certo,topo)=>`<tr><td>${rot}</td><td>${fmtChance(p,certo)}<br><small style="font-weight:400;color:var(--mut)">${c.cfg.topo}: ${umEm(topo)}</small></td></tr>`;
+ return`<p><b>Chance de algum prêmio</b> (${c.cfg.premio})${c.cfg.dupla?' <b>por sorteio</b>':''}${c.cfg.mes?' <b>pelas dezenas</b>':''} nesta chave, comparada a combinações ao acaso:</p><table class="gt">
+  ${lin('Esta chave',c.pChave,c.certoChave,c.topo/c.N)}
+  ${lin(`${num(c.D)} combinações distintas ao acaso (mesma quantidade)`,c.pD,c.certoD,c.D/c.N)}
+  ${c.pPagas!==null?lin(`${num(c.pagas)} combinações distintas ao acaso (mesmo custo)`,c.pPagas,c.certoPagas,Math.min(c.pagas,c.N)/c.N):''}</table>
+  ${c.cfg.dupla?concursoDupla(c):''}${c.cfg.mes?mesDia(c):''}${c.cfg.mais?'<p style="font-size:14px;color:var(--mut)">Dezenas e trevos contam sempre na mesma aposta: 3 dezenas certas num cartão e 2 trevos certos em outro não premiam. A conta vale para os 15 pares de trevos que podem ser sorteados. Premiar não quer dizer recuperar o custo do lote.</p>':''}
+  <p style="font-size:14px;color:var(--mut)">Os cartões da chave compartilham dezenas e podem premiar juntos. Cobrir a mesma quantidade de combinações distintas dá a mesma chance de ${c.cfg.topo}, mas não necessariamente a mesma chance de algum prêmio.</p>`;
+}
+function avisoLote(a){const exc=(a.s7||a.cards).length-validos(a).length;
+ if(exc)return`<p style="color:var(--or)">Os cenários valem para a matriz completa. Com ${exc} ${exc>1?'cartões excluídos':'cartão excluído'}, eles não garantem este lote.</p>`;
+ if(!loteCompleto(a))return'<p style="color:var(--or)">Os cenários valem para a matriz completa. Este lote está incompleto ou alterado, então eles não garantem este lote.</p>';
+ return''}
+function tabelaGarantia(a){
+ const j=a.j;const aviso=avisoLote(a);
+ if(j.draw<j.pick)return`<p><b>Sem garantia fechada:</b> a ${j.nome} sorteia ${j.draw} números e cada cartão marca ${j.pick}. A fórmula ainda vale para saber o melhor cartão depois do sorteio, e o app mostra isso na conferência.</p>`;
+ const nm=r=>{const f=j.trevo?(r>=2?`${r} números (faixa depende dos trevos)`:null):nomeFaixa(j,r);return f?`${r} · ${f}`:`${r}`};
+ const rows=cenariosGarantia(a);
+ return`${aviso}<p><b>Garantia condicional</b> (melhor cartão = fixas certas + soma de min(k, sorteadas em cada grupo)). Se os ${j.draw} sorteados caírem assim:</p><table class="gt">${rows.map(r=>`<tr><td>${r.txt}</td><td>${nm(r.v)}</td></tr>`).join('')}</table>`;
+}
+
+function render(hits,res){
+ const a=atual;if(!a)return;
+ const j=a.j;
+ $('confSec').querySelector('.ctl').style.display=j.loteca?'none':'';
+ $('titCards').style.display=j.loteca?'none':'';
+ if(j.loteca){
+  $('sum').innerHTML=`<span>Jogo: <b>Loteca, 14 jogos</b></span><span>1 duplo sorteado</span><span>Custo: <b>${brl(j.preco)}</b></span>`;
+  $('matriz').innerHTML=`<div class="vol mat">${tagJogo(a)}<h3>Palpites <small>1 = mandante, X = empate, 2 = visitante</small></h3><div class="lt">${a.loteca.map((p,i)=>`<span>Jogo ${i+1}</span><span style="color:var(--mut)">times da grade da semana</span><span>${p}</span>`).join('')}</div></div>`;
+  $('expl').innerHTML=`<p>A Loteca segue com concursos semanais, mas é palpite de futebol, não sorteio de números. As chaves do manual não se aplicam aqui, então a surpresinha é a aposta mínima: um palpite por jogo e um duplo obrigatório.</p>`;
+  $('cards').innerHTML='';return;
+ }
+ const cob=cobertura(a);
+ const nInv=(a.s7||a.cards).length-validos(a).length;const invTxt=nInv?`<span style="color:var(--or)">Inválidos fora dos totais: <b>${nInv}</b></span>`:'';
+ const cobTxt=`<span>Combinações pagas: <b>${num(cob.pagas)}</b></span><span>Únicas: <b>${cob.unicas===null?'cálculo pesado demais':num(cob.unicas)}</b></span>`;
+ if(j.super7){
+  $('sum').innerHTML=`<span>Cartões: <b>${a.s7.length}</b></span>${invTxt}${cobTxt}<span>Custo: <b>${brl(validos(a).length*a.precoCard)}</b> (${brl(a.precoCard)} por cartão)</span>`;
+  $('matriz').innerHTML=`<div class="vol mat">${tagJogo(a)}<h3>Matriz <small>${a.ch.pg}</small></h3>${grade7Mat(a)}<div class="dz">${a.fixo.map((d,c)=>{const g=a.grupos.find(g=>g.col===c);return g?'['+g.dig.join('/')+']':d}).join(' ')}</div></div>`;
+  $('expl').innerHTML=`<h2 style="font-size:24px">Como a chave funciona</h2><p>As colunas ${a.fixo.map((_,c)=>c+1).filter(c=>!a.grupos.some(g=>g.col===c-1)).join(', ')} ficam fixas em todos os cartões. ${a.grupos.map(g=>`A coluna ${g.col+1} reveza ${g.dig.join(', ')} (${NOME[g.t]})`).join('. ')}.</p>${avisoLote(a)}<p><b>Garantia condicional:</b> com as colunas fixas certas e cada coluna do grupo saindo com um dos seus números, algum cartão faz 7. Cada coluna fixa errada tira 1 ponto do melhor cartão.</p><p style="color:var(--mut);font-size:14px">Adaptada do livro: ${a.ch.origem} Os cartões ficam separados porque a Caixa limita quantos números cada coluna pode ter num volante.</p>`;
+  $('cards').innerHTML=a.s7.map((c,i)=>{const mi=motivoCartao(a,c);if(mi)return`<div class="vol inv">${tagJogo(a)}<h3>Cartão ${i+1}<small>inválido: ${esc(mi)}</small></h3><p class="ext">Fora dos totais e da conferência.</p></div>`;const n=res&&res.cartoes[i].h!==undefined?res.cartoes[i].h:null;
+   return`<div class="vol">${tagJogo(a)}<h3>Cartão ${i+1}<small>${n!==null?n+' coluna'+(n===1?'':'s'):''}</small></h3>${grade7(c,hits)}<div class="dz">${c.map(([v])=>v).join(' ')}</div></div>`}).join('');
+  return;
+ }
+ const marks=new Map();a.fix.forEach(v=>marks.set(v,'f'));a.grupos.forEach(g=>g.nums.forEach(v=>marks.set(v,g.t)));
+ $('sum').innerHTML=`<span>Números no grupo: <b>${a.dz.length}</b></span><span>Cartões: <b>${a.cards.length}</b> de <b>${a.per}</b> números</span>${invTxt}${cobTxt}<span>Custo: <b>${brl(a.precoCard*validos(a).length)}</b> (${brl(a.precoCard)} por cartão)</span>`;
+ $('matriz').innerHTML=`<div class="vol mat">${tagJogo(a)}<h3>Matriz <small>${a.ch.pg}</small></h3>${grade(j,marks,hits)}<div class="dz">${a.dz.map(v=>p2(v,j)).join(' ')}</div></div>`;
+ const regra=a.grupos.map(g=>`${g.k} de ${g.n} ${NA[g.t]} ${NOME[g.t]} (${g.nums.map(v=>p2(v,j)).join(', ')})`).join(' + ');
+ const igual=j.pick===6&&!a.ch.extra;
+ $('expl').innerHTML=`<h2 style="font-size:24px">Como a chave funciona</h2>
+  <p>As <b>${a.fix.length} fixas</b> entram em todos os cartões.${a.minhas&&a.minhas.length?` Escolhidas por você: <b>${a.minhas.map(v=>p2(v,a.j)).join(', ')}</b>${a.minhas.length<a.fix.length?'; as outras foram sorteadas':''}.`:''} Cada cartão leva ainda ${regra}.</p>${tabelaGarantia(a)}${blocoChances(a)}
+  ${j.obs?`<p>${j.obs}</p>`:''}
+  <p style="color:var(--mut);font-size:14px">${(()=>{const md=j.dupla?'o mesmo cartão concorre em cada um dos dois sorteios da Dupla Sena':j.trevo?'cada cartão da +Milionária leva também 2 trevos, sorteados pelo app, que não vêm do livro':'';if(!igual)return 'Adaptada do livro: fixas ajustadas ao volante de '+a.per+' números'+(md?'. Na modalidade, '+md:'');return md?'Estrutura das dezenas igual à do livro. A adaptação está na modalidade: '+md:'Estrutura igual à do livro'})()}. ${a.ch.origem} O cartão matriz não é apostado; trocar uma fixa vale para todos os cartões.</p>`;
+ $('cards').innerHTML=a.cards.map((c,i)=>{const mi=motivoCartao(a,c);if(mi)return`<div class="vol inv">${tagJogo(a)}<h3>Cartão ${i+1}<small>inválido: ${esc(mi)}</small></h3><p class="ext">Fora dos totais e da conferência.</p></div>`;const m=new Map(c.n);const r=res&&res.cartoes[i];const ex=extras(j,c.e);
+  const sub=r?(j.dupla?`1º: ${r['1º sorteio']} · 2º: ${r['2º sorteio']===undefined?'não conferido':r['2º sorteio']}`:`${r.h} acerto${r.h===1?'':'s'}${j.trevo?(r.t===null?' · trevos não informados':' + '+r.t+' trevo'+(r.t===1?'':'s')):''}${r.mes?' · mês certo':''}`):'';
+  return`<div class="vol">${tagJogo(a)}<h3>Cartão ${i+1}<small>${sub}</small></h3>${grade(j,m,hits)}<div class="dz">${c.n.map(([v])=>acertou(hits,v)?`<span class="h">${p2(v,j)}</span>`:p2(v,j)).join(' ')}</div>${ex?`<div class="ext">${ex}</div>`:''}</div>`}).join('');
+}
+
+// Copia só os cartões válidos, com a numeração original; os excluídos são contados à parte.
+function texto(){
+ const a=atual;if(!a)return'';
+ if(a.loteca)return'Loteca - surpresinha\n'+a.loteca.map((p,i)=>`Jogo ${String(i+1).padStart(2,'0')}: ${p}`).join('\n');
+ const lista=(a.s7||a.cards).map((c,i)=>[c,i]).filter(([c])=>!motivoCartao(a,c));
+ if(a.s7)return`Super Sete - ${a.ch.nome}\n`+lista.map(([c,i])=>`Cartão ${String(i+1).padStart(2,'0')}: ${c.map(([v])=>v).join(' ')}`).join('\n');
+ return`${a.j.nome} - ${a.ch.nome}\n`+lista.map(([c,i])=>`Cartão ${String(i+1).padStart(2,'0')}: ${c.n.map(([v])=>p2(v,a.j)).join(' ')}${extrasDe(c).mes?' | mês '+extrasDe(c).mes:''}${extrasDe(c).trevos?' | trevos '+extrasDe(c).trevos.join(' '):''}`).join('\n');
+}
+
+const KEY='chave-milhoes-hist-v2';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Registros inválidos ficam preservados no histórico, marcados, e não podem ser reabertos.
+function lerHist(){let h;try{h=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}if(!Array.isArray(h))return[];
+ return h.map(x=>{const m=motivoRegistro(x);if(m)return{bruto:x,invalido:m};const {j,ch,...dados}=x;return{...dados,j:JOGOS[x.jk],ch:CHAVES.find(c=>c.id===x.ck)}})}
+const paraSalvar=x=>{if(x.invalido)return x.bruto;const {j,ch,...dados}=x;return dados};
+function salvar(){try{const h=lerHist();h.unshift(atual);localStorage.setItem(KEY,JSON.stringify(h.slice(0,8).map(paraSalvar)))}catch(e){}desenharHist()}
+function desenharHist(){const h=lerHist();$('hist').innerHTML=h.length?h.map((x,i)=>x.invalido?`<button data-i="${i}" style="color:var(--mut)">Registro inválido · ${esc(x.invalido)}</button>`:`<button data-i="${i}">${new Date(x.quando).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${x.j.nome}${x.ch?' · '+x.ch.nome.split(',')[0]:''}</button>`).join(''):'<span style="color:var(--mut);font-size:14px">Nenhuma ainda.</span>'}
+
+// Leitura validada do resultado. Separadores aceitos: espaço, vírgula, ponto e vírgula e hífen.
+// Cada pedaço precisa ser um número inteiro: "6a", "61" na Mega-Sena, repetidos e "100" na Lotomania são recusados.
+const pedacos=txt=>String(txt||'').trim().split(/[\s,;\-–—]+/).filter(Boolean);
+function lerResultado(txt,j,qtd,nome){
+ const tk=pedacos(txt);if(!tk.length)return{vazio:true};
+ const s=new Set();
+ for(const t of tk){
+  if(!/^\d{1,2}$/.test(t))return{erro:`"${t}" não é um número válido${j.zero?' (use 00 a 99)':''}.`};
+  let v=Number(t);if(j.zero){if(v===0)v=100}else if(v<1||v>j.max)return{erro:`${t} está fora do volante (01 a ${String(j.max).padStart(2,'0')}).`};
+  if(s.has(v))return{erro:`${t} está repetido.`};s.add(v)}
+ if(s.size!==qtd)return{erro:`${nome} precisa de ${qtd} números; vieram ${s.size}.`};
+ return{nums:s};
+}
+function lerColunas(txt){
+ let tk=pedacos(txt);if(tk.length===1&&/^\d{7}$/.test(tk[0]))tk=tk[0].split('');
+ if(!tk.length)return{erro:'Digite os 7 números sorteados, um por coluna, na ordem.'};
+ for(const t of tk)if(!/^\d$/.test(t))return{erro:`"${t}" não vale: cada coluna tem um número de 0 a 9.`};
+ if(tk.length!==7)return{erro:`São 7 colunas; vieram ${tk.length}.`};
+ return{cols:tk.map(Number)};
+}
+function lerTrevos(txt){
+ const tk=pedacos(txt);if(!tk.length)return{vazio:true};
+ for(const t of tk)if(!/^[1-6]$/.test(t))return{erro:`Trevo "${t}" inválido: os trevos vão de 1 a 6.`};
+ const s=new Set(tk.map(Number));if(s.size!==tk.length)return{erro:'Trevo repetido: são 2 trevos diferentes.'};
+ if(s.size!==2)return{erro:`São 2 trevos sorteados; vieram ${s.size}.`};
+ return{nums:s};
+}
+// Compatibilidade com os testes antigos.
+// Quantas fixas a chave tem nesta modalidade (volante normal ou grande).
+const nFixas=(j,ch)=>j.pick+(ch.extra||0)-ch.gr.reduce((s,g)=>s+g[2],0);
+function lerFixas(txt,j,nf){
+ const tk=pedacos(txt);if(!tk.length)return{nums:[]};
+ const r=lerResultado(txt,j,tk.length,'');if(r.erro)return r;
+ if(r.nums.size>nf)return{erro:`Esta chave tem ${nf} ${nf>1?'fixas':'fixa'}; você digitou ${r.nums.size}.`};
+ return{nums:[...r.nums]};
+}
+function avisoFixas(){const j=JOGOS[sel.value],ch=CHAVES.find(c=>c.id===$('chave').value);const lb=$('lbFix');
+ if(!ch||j.loteca||j.super7){lb.hidden=true;$('fixMsg').textContent='';return null}
+ lb.hidden=false;const nf=nFixas(j,ch),r=lerFixas($('fixas').value,j,nf),m=$('fixMsg');
+ if(r.erro){m.textContent=r.erro;m.style.color='var(--or)';return{erro:r.erro}}
+ m.style.color='var(--mut)';m.textContent=`Esta chave tem ${nf} ${nf>1?'fixas':'fixa'}. Digite até ${nf} ${nf>1?'dezenas suas':'dezena sua'} ou deixe em branco para o app sortear. As escolhidas entram em todos os cartões; o resto é sorteado.`;
+ return{nums:r.nums}}
+function lerNums(txt,j){const r=lerResultado(txt,j,pedacos(txt).length,'');return r.nums||new Set()}
+
+function conferir(){
+ const a=atual;if(!a||a.loteca)return;const j=a.j;const erro=m=>{$('res').textContent=m};
+ if(a.s7){const c=lerColunas($('sorteio').value);if(c.erro)return erro(c.erro);
+  const r=avaliar(a,{s7:c.cols});render(c.cols,r);mostrar(r);return}
+ const r1=lerResultado($('sorteio').value,j,j.draw,j.dupla?'O 1º sorteio':'O resultado');
+ if(r1.vazio)return erro(`Digite os ${j.draw} números sorteados${j.dupla?' do 1º sorteio':''}.`);if(r1.erro)return erro(r1.erro);
+ const d1=r1.nums;let d2=null,trevos=null;
+ if(j.dupla){const r2=lerResultado($('sorteio2').value,j,6,'O 2º sorteio');if(r2.erro)return erro(r2.erro);d2=r2.vazio?null:r2.nums}
+ if(j.trevo){const t=lerTrevos($('trevos').value);if(t.erro)return erro(t.erro);trevos=t.vazio?null:t.nums}
+ const r=avaliar(a,{d1,d2,trevos,mes:j.mes?$('mes').value:null});
+ render(j.dupla?{s1:d1,s2:d2}:d1,r);mostrar(r);
+}
+const rotFormula=r=>(r.invalidos||r.incompleto)?'fórmula da matriz completa:':'pela fórmula da chave:';
+const avisoFormula=r=>r.invalidos?`; com ${r.invalidos} ${r.invalidos>1?'cartões excluídos':'cartão excluído'}, a fórmula não garante este lote`:r.incompleto?'; o lote está incompleto ou alterado, então a fórmula não garante este lote':'';
+function mostrar(r){
+ const ks=Object.keys(r.faixas).sort((x,y)=>r.rank[y]-r.rank[x]);
+ const PEND={6:'faixa 1 com 2 trevos; faixa 2 com 1 ou 0',5:'faixa 3 com 2 trevos; faixa 4 com 1 ou 0',4:'faixa 5 com 2 trevos; faixa 6 com 1 ou 0',3:'premia com 2 trevos (faixa 7) ou 1 (faixa 8); sem trevo, não',2:'premia com 2 trevos (faixa 9) ou 1 (faixa 10); sem trevo, não'};
+ const pend=r.pendentes?(Object.keys(r.pendentes).length?`<p><b>Trevos não informados: faixas pendentes.</b> Informe os 2 trevos sorteados para fechar a conferência.</p><div class="fx">${Object.keys(r.pendentes).map(Number).sort((x,y)=>y-x).map(k=>`<span>${k} números (${PEND[k]})</span><span>${num(r.pendentes[k])} aposta${r.pendentes[k]>1?'s':''}</span>`).join('')}</div>`:'<p>Trevos não informados. Nenhuma aposta tem 2 ou mais números certos, então não há prêmio possível.</p>'):'';
+ const fx=r.pendentes?pend:ks.length?`<div class="fx">${ks.map(k=>`<span>${k}</span><span>${num(r.faixas[k])} aposta${r.faixas[k]>1?'s':''}</span>`).join('')}</div>`:'<p>Nenhuma faixa de números premiada.</p>';
+ const inv=r.invalidos?`<p style="color:var(--or)">${r.invalidos} cart${r.invalidos>1?"ões":"ão"} inválido${r.invalidos>1?'s':''} fora da conferência e dos totais.</p>`:'';
+ const best=r.porSorteio?r.porSorteio.map(p=>!p.conferido?'':p.melhor===null?'<p>Nenhum cartão válido para conferir.</p>':`<p>${p.lab}: melhor cartão${r.invalidos?' válido':''} <b>${p.melhor}</b> acertos · ${rotFormula(r)} ${p.formula} (${p.fh} fixa${p.fh===1?'':'s'} + grupos ${p.gh.join('/')})${avisoFormula(r)}.</p>`).join('')+'<p style="font-size:14px;color:var(--mut)">Destaque nos volantes: contorno cheio = 1º sorteio, tracejado = 2º, duplo = os dois.</p>':r.melhor===null?'<p>Nenhum cartão válido para conferir.</p>':r.melhor!==undefined?`<p>Melhor cartão${r.invalidos?' válido':''}: <b>${r.melhor}</b> ${atual.s7?'colunas':'acertos'}${atual.s7?'':` · ${rotFormula(r)} ${r.formula} (${r.fh} fixa${r.fh===1?'':'s'} + grupos ${r.gh.join('/')})${avisoFormula(r)}`}.</p>`:'';
+ const inc7=atual.s7&&r.incompleto&&!r.invalidos?'<p style="color:var(--or)">Lote incompleto ou alterado: a garantia da chave não vale para este lote.</p>':'';
+ $('res').innerHTML=`${inv}${inc7}${best}${fx}${r.extras.map(e=>`<p>${e}</p>`).join('')}`;
+}
+
+function gerar(){const f=avisoFixas();if(f&&f.erro)return;atual=montar(sel.value,$('chave').value,f?f.nums:[]);$('res').textContent='';$('msg').textContent='';render();salvar()}
+$('gerar').addEventListener('click',gerar);
+sel.addEventListener('change',()=>{opcoesChave();gerar()});
+$('chave').addEventListener('change',gerar);
+$('fixas').addEventListener('input',avisoFixas);$('fixas').addEventListener('keydown',ev=>{if(ev.key==='Enter')gerar()});
+$('hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=lerHist()[+b.dataset.i];if(!x)return;if(x.invalido){$('res').textContent=`Esse registro do histórico está inválido (${x.invalido}) e não pode ser reaberto. Ele continua guardado.`;return}atual=x;sel.value=atual.jk;opcoesChave();if(atual.ck)$('chave').value=atual.ck;$('res').textContent='';render()});
+$('copiar').addEventListener('click',async()=>{const a=atual;const exc=a&&!a.loteca?(a.s7||a.cards).length-validos(a).length:0;
+ if(a&&!a.loteca&&!validos(a).length){$('msg').textContent='Nenhum cartão válido para copiar.';return}
+ const txt=texto(),fim=exc?` ${exc} ${exc>1?'cartões inválidos ficaram':'cartão inválido ficou'} de fora.`:'';$('copiaManual').hidden=true;
+ // 1º: área de transferência moderna. 2º: cópia clássica (funciona em telas que bloqueiam a moderna, como o app do Claude).
+ // 3º: compartilhar do celular. 4º: caixa com o texto já selecionado para copiar na mão.
+ if(await copiarTexto(txt)){$('msg').textContent='Copiado.'+fim;return}
+ if(navigator.share){try{await navigator.share({text:txt});$('msg').textContent='Apostas enviadas pelo compartilhar do celular.'+fim;return}catch(e){if(e&&e.name==='AbortError'){$('msg').textContent='Compartilhamento cancelado.';return}}}
+ const ta=$('copiaManual');ta.value=txt;ta.hidden=false;ta.focus();ta.select();
+ $('msg').textContent='Esta tela bloqueou a cópia automática. O texto das apostas está na caixa abaixo, já selecionado: toque e segure nele e escolha Copiar.'+fim});
+async function copiarTexto(txt){
+ try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(txt);return true}}catch(e){}
+ try{const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
+  document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,txt.length);const ok=document.execCommand&&document.execCommand('copy');ta.remove();return!!ok}catch(e){return false}}
+$('conferir').addEventListener('click',conferir);
+window.__sc={copiarTexto,CORES,lerFixas,nFixas,MESES,extrasDe,unicasDezenas,chancesMais,premiaMais,PARES,fmtChance,matrizCoerente,loteCompleto,chancesChave,texto:()=>texto(),cenariosGarantia,JOGOS,CHAVES,montar,montarDe,montarSuper7De,avaliar,cobertura,garantia,lerNums,lerResultado,lerColunas,lerTrevos,motivoCartao,motivoRegistro,lerHist,rnd};
+opcoesChave();desenharHist();gerar();
+}
+</script>
+
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "Surpresinha Chave dos Milhões",
+  "short_name": "Surpresinha",
+  "description": "Gera desdobramentos no estilo do manual A Chave dos Milhões para as loterias de hoje.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbf6ee",
+  "theme_color": "#d9621e",
+  "icons": [
+    {"src": "icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
